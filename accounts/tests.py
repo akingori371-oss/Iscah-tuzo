@@ -2,6 +2,7 @@ from django.test import TestCase
 from rest_framework.test import APITestCase
 from django.urls import reverse
 from .models import User
+from rest_framework_simplejwt.tokens import RefreshToken
 
 class RegistrationClass(APITestCase):
     def test_successful_registration(self):
@@ -129,6 +130,41 @@ class LoginTests(APITestCase):
     )
 
      self.assertEqual(response.status_code, 400) 
+
+
+class RefreshToken(APITestCase):
+    def setUp(self):  
+        self.user = User.objects.create_user(
+            username="refreshtest",
+            email="refresh@example.com",
+            password="StrongPassword123",
+         ) 
+
+        self.refresh = RefreshToken.for_user(self.user)
+
+    def test_successful_token_refresh(self):
+       data = {
+           "refresh" : str(self.refresh)
+       } 
+
+       response = self.client.post(
+          reverse("token_refresh"),
+          data
+       )   
+       self.assertEqual(response.status_code,200)
+       self.assertIn("access",response.data)
+
+    def test_invalid_refresh_token(self):
+     data = {
+        "refresh": "this-is-not-a-valid-token"
+    }
+
+     response = self.client.post(
+        reverse("token_refresh"),
+        data
+    )
+
+     self.assertEqual(response.status_code, 401)
 
 
 
