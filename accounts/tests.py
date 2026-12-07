@@ -68,6 +68,69 @@ class RegistrationClass(APITestCase):
         )
 
 
+class LoginTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+           username="logintest",
+           email="login@example.com",
+           password="StrongPass123",
+        )
+
+    def test_successful_login(self):
+        data = {
+    "email": "login@example.com",
+    "password": "StrongPassword123!"
+}
+        respone = self.client.post(
+            reverse("login"),
+            data
+        )
+
+        self.assertEqual(respone.status_code,200)
+
+        self.assertIn("access", respone.data)
+        self.assertIn("refresh", respone.data)
+
+    def test_invalid_email(self):
+     data = {
+        "email": "wrong@example.com",
+        "password": "StrongPassword123!"
+    }
+
+     response = self.client.post(
+        reverse("login"),
+        data
+    )
+
+     self.assertEqual(response.status_code, 400)  
+
+    def test_invalid_password(self):
+     data = {
+        "email": "login@example.com",
+        "password": "WrongPassword123!"
+    }
+
+     response = self.client.post(
+        reverse("login"),
+        data
+    )
+
+     self.assertEqual(response.status_code, 400)   
+
+    def test_invalid_email_and_password(self):
+     data = {
+        "email": "wrong@example.com",
+        "password": "WrongPassword123!"
+    }
+
+     response = self.client.post(
+        reverse("login"),
+        data
+    )
+
+     self.assertEqual(response.status_code, 400) 
+
+
 
 
 
