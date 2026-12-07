@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from django.contrib.auth import authenticate, get_user_model
 from .models import User
+from django.contrib.auth.password_validation import validate_password
 
 User = get_user_model()
 
@@ -26,6 +27,7 @@ class RegisterSerializer(serializers.ModelSerializer):
     def validate(self,data):
         if data["password"] != data["confirm_password"]:
             raise serializers.ValidationError("Passwords do not match.")
+        validate_password(data["password"], user=User(**data))
 
         return data  
 
@@ -37,26 +39,18 @@ class LoginSerializer(serializers.Serializer):
     password = serializers.CharField(write_only=True)
 
     def validate(self,attrs):
-        username = attrs.get("username")
+      
         email = attrs.get("email")
         password = attrs.get("password")
 
-        try:
-            user = user.objects.get(username=username)
-        except:
-            raise serializers.ValidationError("Invalid Login credentials")
-
-        if user.email != email:
-            raise serializers.ValidationError("Invalid login credentials")
-
         authenticated_user = authenticate(
-            username=username,
+            email=email,
             password=password
         )
 
         if authenticated_user is None:
             raise serializers.ValidationError("Invalid login creadentials")
 
-        attrs["user"] = authenticated_user()
+        attrs["user"] = authenticated_user
 
         return attrs
