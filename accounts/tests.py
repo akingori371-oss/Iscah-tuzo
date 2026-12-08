@@ -3,6 +3,7 @@ from rest_framework.test import APITestCase
 from django.urls import reverse
 from .models import User
 from rest_framework_simplejwt.tokens import RefreshToken
+from django.contrib.auth import get_user_model
 
 class RegistrationClass(APITestCase):
     def test_successful_registration(self):
@@ -165,6 +166,20 @@ class RefreshToken(APITestCase):
     )
 
      self.assertEqual(response.status_code, 401)
+
+
+class TokenRefreshTests(APITestCase):
+         def setUp(self):
+            user = get_user_model()
+
+            self.user = User.objects.create_user(
+               username="refreshuser",
+               email="refresh@example.com",
+               password="TestPasseord123",
+            )
+
+            self.refresh = RefreshToken.for_user(self.user)
+
 
 
 
