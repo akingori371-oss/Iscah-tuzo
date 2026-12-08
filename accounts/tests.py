@@ -16,7 +16,7 @@ class RegistrationClass(APITestCase):
             "confirm_password" : "StrongPass123",
         }
 
-        response = self.client.data(
+        response = self.client.post(
             reverse("register"),
             data
         )
@@ -34,7 +34,7 @@ class RegistrationClass(APITestCase):
             "first_name" : "Test",
             "last_name" : "User",
             "password" : "StrongPass123",
-            "password" : "DifferentPass123",
+            "confirm_password" : "DifferentPass123",
         }
 
         response = self.client.post(
@@ -45,7 +45,7 @@ class RegistrationClass(APITestCase):
         self.assertEqual(response.status_code,400)
 
         self.assertFalse(
-            User.objects.filter(email="test2@gmail.com").exists()
+            User.objects.filter(email="test2@example.com").exists()
         )
 
     def test_weak_passwords(self):
@@ -55,7 +55,7 @@ class RegistrationClass(APITestCase):
             "first_name" : "Test",
             "last_name" : "User",
             "password" : "123",
-            "password" : "123",
+            "confirm_password" : "123",
         }  
 
         response = self.client.post(
@@ -66,7 +66,7 @@ class RegistrationClass(APITestCase):
         self.assertEqual(response.status_code,400)
 
         self.assertFalse(
-            User.objects.filter(email = "test3@gmail.com").exists()
+            User.objects.filter(email = "test3@example.com").exists()
         )
 
 
@@ -81,7 +81,7 @@ class LoginTests(APITestCase):
     def test_successful_login(self):
         data = {
     "email": "login@example.com",
-    "password": "StrongPassword123!"
+    "password": "StrongPass123!"
 }
         respone = self.client.post(
             reverse("login"),
@@ -133,7 +133,7 @@ class LoginTests(APITestCase):
      self.assertEqual(response.status_code, 400) 
 
 
-class RefreshToken(APITestCase):
+class RefreshTokenTests(APITestCase):
     def setUp(self):  
         self.user = User.objects.create_user(
             username="refreshtest",
@@ -167,18 +167,18 @@ class RefreshToken(APITestCase):
 
      self.assertEqual(response.status_code, 401)
 
+    def test_missing_refresh_token(self):
+       data = {}
 
-class TokenRefreshTests(APITestCase):
-         def setUp(self):
-            user = get_user_model()
+       response = self.client.post(
+          reverse("token_refresh"),
+          data          
+       )
 
-            self.user = User.objects.create_user(
-               username="refreshuser",
-               email="refresh@example.com",
-               password="TestPasseord123",
-            )
+       self.assertEqual(response.status_code,400)
 
-            self.refresh = RefreshToken.for_user(self.user)
+
+
 
 
 
