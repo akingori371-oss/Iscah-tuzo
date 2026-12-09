@@ -230,5 +230,52 @@ class LogoutTests(APITestCase):
 
       self.refresh = RefreshToken.for_user(self.user)
 
+   def test_successful_logout(self):
+      data = {"refresh": str(self.refresh)}
+
+      response = self.client.post(
+         reverse("logout") ,
+         data)
+
+      self.assertEqual(response.status_code,200)
+
+
+   def test_blacklisted_refresh_token(self):
+      self.client.post(
+         reverse("logout"),
+         {"refresh" : str(self.refresh)}
+      )  
+      response = self.client.post(
+         reverse("token_refresh"),
+         {"refresh" : str(self.refresh)}
+      )
+
+      self.assertEqual(response.status_code,401)
+
+
+   def test_invalid_refresh_token(self):
+    data = {"refresh": "invalid-token"}
+
+    response = self.client.post(
+        reverse("logout"),
+        data
+    )
+
+    self.assertEqual(response.status_code, 401)  
+
+   def test_missing_refresh_token(self):
+    data = {}
+
+    response = self.client.post(
+        reverse("logout"),
+        data
+    )
+
+    self.assertEqual(response.status_code, 400) 
+
+    
+       
+
+
 
 
