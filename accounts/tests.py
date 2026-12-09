@@ -220,6 +220,15 @@ class UserDetailTests(APITestCase):
       self.assertEqual(response.data["first_name"], "")
       self.assertEqual(response.data["last_name"], "")
 
+class LogoutTests(APITestCase):
+   def setUp(self):
+      self.user = User.objects.create_user(
+         username="logoutuser",
+         email="logout@example.com",
+         password="StrongPass123",
+      )
+
+      self.refresh = RefreshToken.for_user(self.user)
 
 
 
