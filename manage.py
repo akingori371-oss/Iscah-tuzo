@@ -2,6 +2,15 @@
 """Django's command-line utility for administrative tasks."""
 import os
 import sys
+from pathlib import Path
+import site
+
+
+# Make the project virtual environment's packages available when ``python``
+# resolves to a system interpreter instead of env\Scripts\python.exe.
+project_venv_packages = Path(__file__).resolve().parent / 'env' / 'Lib' / 'site-packages'
+if project_venv_packages.is_dir():
+    site.addsitedir(str(project_venv_packages))
 
 
 def main():

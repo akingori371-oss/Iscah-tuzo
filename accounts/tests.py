@@ -81,7 +81,7 @@ class LoginTests(APITestCase):
     def test_successful_login(self):
         data = {
     "email": "login@example.com",
-    "password": "StrongPass123!"
+    "password": "StrongPass123"
 }
         respone = self.client.post(
             reverse("login"),
@@ -206,29 +206,19 @@ class UserDetailTests(APITestCase):
       self.assertEqual(response.status_code,200)
       self.assertEqual(response.data["email"],"detail@example.com")
    def test_invalid_access_token(self):
-    self.client.credentials(
-        HTTP_AUTHORIZATION="Bearer invalid-token"
-    )
+      self.client.credentials(HTTP_AUTHORIZATION="Bearer invalid-token")
+      response = self.client.get(reverse("user_detail"))
+      self.assertEqual(response.status_code, 401)
 
-    response = self.client.get(
-        reverse("user_detail")
-    )
-
-    self.assertEqual(response.status_code, 401)
-    def test_user_details_returned_correctly(self):
-     refresh = RefreshToken.for_user(self.user)
-
-     self.client.credentials(
-        HTTP_AUTHORIZATION=f"Bearer {refresh.access_token}"
-    )
-
-    response = self.client.get(
-        reverse("user_detail")
-    )
-
-    self.assertEqual(response.data["username"], "detailuser")
-    self.assertEqual(response.data["first_name"], "")
-    self.assertEqual(response.data["last_name"], "")
+   def test_user_details_returned_correctly(self):
+      refresh = RefreshToken.for_user(self.user)
+      self.client.credentials(
+         HTTP_AUTHORIZATION=f"Bearer {refresh.access_token}"
+      )
+      response = self.client.get(reverse("user_detail"))
+      self.assertEqual(response.data["username"], "detailuser")
+      self.assertEqual(response.data["first_name"], "")
+      self.assertEqual(response.data["last_name"], "")
 
 
 
