@@ -56,3 +56,4 @@ class LoginSerializer(serializers.Serializer):
         attrs["user"] = authenticated_user
 
         return attrs
+
