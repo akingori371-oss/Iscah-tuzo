@@ -63,3 +63,15 @@ class PassResetSerializer(serializers.Serializer):
 class VerifyOTPSerializer(serializers.Serializer):
     email = serializers.EmailField()
     otp = serializers.CharField(max_length=6,min_length=6),
+
+class SetNewPassSerializer(serializers.Serializer):
+    password = serializers.CharField(write_only=True),
+    confirm_password = serializers.CharField(write_only=True),
+
+    def validate(self, data):
+        if data["password"] != data["confirm_password"]:
+            raise serializers.ValidationError("Passwords do not match.")
+
+        validate_password(data["password"])
+
+        return data
