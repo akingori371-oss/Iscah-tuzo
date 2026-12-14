@@ -29,10 +29,27 @@ SECRET_KEY = os.getenv("SECRET_KEY")
 if not SECRET_KEY:
     raise ValueError("SECRET_KEY IS MISSING!")
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# Keep deployment behavior configurable without checking environment-specific
+# values into source control. Local development can set DEBUG=True in .env.
+DEBUG = os.getenv("DEBUG", "False").lower() == "true"
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1,[::1]").split(",")
+    if host.strip()
+]
 
-ALLOWED_HOSTS = []
+SECURE_SSL_REDIRECT = os.getenv(
+    "SECURE_SSL_REDIRECT", "False" if DEBUG else "True"
+).lower() == "true"
+SECURE_HSTS_SECONDS = int(
+    os.getenv("SECURE_HSTS_SECONDS", "0" if DEBUG else "31536000")
+)
+SESSION_COOKIE_SECURE = os.getenv(
+    "SESSION_COOKIE_SECURE", "False" if DEBUG else "True"
+).lower() == "true"
+CSRF_COOKIE_SECURE = os.getenv(
+    "CSRF_COOKIE_SECURE", "False" if DEBUG else "True"
+).lower() == "true"
 
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",

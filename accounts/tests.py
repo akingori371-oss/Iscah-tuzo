@@ -5,6 +5,7 @@ from .models import User
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth import get_user_model
 
+
 class RegistrationClass(APITestCase):
     def test_successful_registration(self):
         data = {
@@ -70,6 +71,7 @@ class RegistrationClass(APITestCase):
         )
 
 
+
 class LoginTests(APITestCase):
     def setUp(self):
         self.user = User.objects.create_user(
@@ -131,6 +133,7 @@ class LoginTests(APITestCase):
     )
 
      self.assertEqual(response.status_code, 400) 
+
 
 
 class RefreshTokenTests(APITestCase):
@@ -272,6 +275,8 @@ class LogoutTests(APITestCase):
     )
 
     self.assertEqual(response.status_code, 400) 
+
+
 
     
        
