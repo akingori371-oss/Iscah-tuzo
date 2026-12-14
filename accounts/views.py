@@ -1,4 +1,3 @@
-from django.shortcuts import render
 from rest_framework import generics
 from rest_framework.permissions import AllowAny
 from .serializers import RegisterSerializer
@@ -50,7 +49,7 @@ class LoginView(APIView):
 
 
 class UserDetailView(APIView):
-   permission_classes = [IsAuthenticated] 
+   permission_classes = [IsAuthenticated]
 
    def get(self ,request):
       user = request.user
@@ -61,10 +60,10 @@ class UserDetailView(APIView):
          "email" : user.email,
          "first_name" : user.first_name,
          "last_name" : user.last_name,
- 
+
       },status=status.HTTP_200_OK)
 
-class RequestPassResestView(APIView):
+class RequestPasswordResetView(APIView):
    permission_classes= [AllowAny]
 
    def post(self , request):
@@ -84,6 +83,9 @@ class RequestPassResestView(APIView):
       otp = str(secrets.randbelow(900000) + 100000)
       hashed_otp = make_password(otp)
 
+      # Invalidate earlier outstanding codes before issuing a new one.
+      PassReset.objects.filter(user=user, is_used=False).update(is_used=True)
+
       PassReset.objects.create(
          user = user,
          otp=hashed_otp
@@ -91,6 +93,8 @@ class RequestPassResestView(APIView):
       send_mail(
          "Password Reset OTP",
          f"Your Password reset code is {otp}.It expires in 10 minutes",
+         None,
+         [user.email],
       )
 
       return Response(
@@ -111,7 +115,7 @@ class VerifyOTPView(APIView):
 
 
       User = get_user_model()
-      user = User.objects.create(email = email).first()
+      user = User.objects.filter(email=email).first()
 
       if not user:
          return Response(
@@ -124,7 +128,15 @@ class VerifyOTPView(APIView):
          is_used = False
       ).order_by("-created_at").first()
 
+      if not reset:
+         return Response(
+            {"detail": "Invalid or expired OTP"},
+            status=status.HTTP_400_BAD_REQUEST
+         )
+
       if timezone.now() - reset.created_at > timedelta(minutes=10):
+         reset.is_used = True
+         reset.save(update_fields=["is_used"])
          return Response(
             {"detail" : "OTP has expired. Please request a new one."},
            status = status.HTTP_400_BAD_REQUEST
@@ -142,10 +154,7 @@ class VerifyOTPView(APIView):
             {"detail" : "Invalid or expired OTP."},
             status = status.HTTP_400_BAD_REQUEST
          )
-      reset_token = signing.dumps({
-    "user_id": user.id,
-    "reset_id": reset.id
-    })
+      reset_token = signing.dumps({"user_id": user.id, "reset_id": reset.id})
       return Response(
     {
         "detail": "OTP verified successfully.",
@@ -153,4 +162,78 @@ class VerifyOTPView(APIView):
     },
     status=status.HTTP_200_OK
 )
-      
+
+
+class SetNewPassView(APIView):
+   permission_classes = [AllowAny]
+
+   def post(self , request):
+      serializer = SetNewPassSerializer(data = request.data)
+      serializer.is_valid(raise_exception=True)
+
+      reset_token = request.data.get("reset_token")
+
+      if not reset_token:
+         return Response(
+            {"detail" : "Reset token is required."},
+            status=status.HTTP_400_BAD_REQUEST
+         )
+
+      try:
+         token_data = signing.loads(reset_token,max_age=600)
+
+      except signing.BadSignature:
+         return Response(
+            {"detail" : "Invalid or expired reset token."},
+            status=status.HTTP_400_BAD_REQUEST
+         )
+
+      user_id = token_data.get("user_id")
+      reset_id = token_data.get("reset_id")
+      if not user_id or not reset_id:
+         return Response(
+            {"detail": "Invalid or expired reset token."},
+            status=status.HTTP_400_BAD_REQUEST
+         )
+
+      User = get_user_model()
+      user = User.objects.filter(id=user_id).first()
+
+      if not user:
+         return Response(
+            {"detail" : "Invalid reset request"},
+            status=status.HTTP_400_BAD_REQUEST
+         )
+
+      reset = PassReset.objects.filter(
+         id=reset_id,
+         user=user,
+         is_used=False
+      ).first()
+
+      if not reset:
+         return Response(
+            {"detail": "Invalid or expired reset request"},
+            status=status.HTTP_400_BAD_REQUEST
+         )
+
+      if timezone.now() - reset.created_at > timedelta(minutes=10):
+         reset.is_used = True
+         reset.save(update_fields=["is_used"])
+         return Response(
+            {"detail" : "Password reset request has expired"},
+            status=status.HTTP_400_BAD_REQUEST
+         )
+
+      password = serializer.validated_data["password"]
+
+      user.set_password(password)
+      user.save(update_fields=["password"])
+
+      reset.is_used = True
+      reset.save(update_fields=["is_used"])
+
+      return Response(
+    {"detail": "Password reset successfully."},
+    status=status.HTTP_200_OK
+)
