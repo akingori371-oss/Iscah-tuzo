@@ -63,4 +63,37 @@ class UserDetailView(APIView):
  
       },status=status.HTTP_200_OK)
 
-    
+class RequestPassResestView(APIView):
+   permission_classes= [AllowAny]
+
+   def post(self , request):
+      serializer = PassResetSerializer(data=request.data)
+      serializer.is_valid(raise_exception=True)
+
+      email = serializer.validated_data["email"]
+
+      User = get_user_model()
+      user = User.objects.filter(email=email).first()
+
+      if not user:
+         return Response(
+            {"detail" : "if the account exists ,an OTP will be sent."},
+            status = status.HTTP_200_OK
+         )
+      otp = str(secrets.randbelow(900000) + 100000)
+      hashed_otp = make_password(otp)
+
+      PassReset.objects.create(
+         user = user,
+         otp=hashed_otp
+      )
+      send_mail(
+         "Password Reset OTP",
+         f"Your Password reset code is {otp}.It expires in 10 minutes",
+      )
+
+      return Response(
+         {"detail" : "if the account exists,an OTP will be sent"},
+         status = status.HTTP_200_OK
+      )
+     
