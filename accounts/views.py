@@ -9,6 +9,20 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from .serializers import LoginSerializer
 from rest_framework.permissions import IsAuthenticated
 
+from django.contrib.auth import get_user_model
+from django.contrib.auth.hashers import make_password, check_password
+from django.core.mail import send_mail
+from django.utils import timezone
+from datetime import timedelta
+import secrets
+
+from .models import PassReset
+from .serializers import (
+    PassResetSerializer,
+    VerifyOTPSerializer,
+    SetNewPasswordSerializer
+)
+
 
 class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
