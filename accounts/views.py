@@ -22,6 +22,7 @@ from .serializers import (
     VerifyOTPSerializer,
     SetNewPassSerializer
 )
+from django.core import signing
 
 
 class RegisterView(generics.CreateAPIView):
@@ -96,4 +97,60 @@ class RequestPassResestView(APIView):
          {"detail" : "if the account exists,an OTP will be sent"},
          status = status.HTTP_200_OK
       )
-     
+
+
+class VerifyOTPView(APIView):
+   permission_classes = [AllowAny]
+
+   def post(self,request):
+      serializer = VerifyOTPSerializer(data = request.data)
+      serializer.is_valid(raise_exception=True)
+
+      email = serializer.validated_data["email"]
+      otp = serializer.validated_data["otp"]
+
+
+      User = get_user_model()
+      user = User.objects.create(email = email).first()
+
+      if not user:
+         return Response(
+            {"detail" : "Invalid or expired otp"},
+            status=status.HTTP_400_BAD_REQUEST
+         )
+
+      reset = PassReset.objects.filter(
+         user = user,
+         is_used = False
+      ).order_by("-created_at").first()
+
+      if timezone.now() - reset.created_at > timedelta(minutes=10):
+         return Response(
+            {"detail" : "OTP has expired. Please request a new one."},
+           status = status.HTTP_400_BAD_REQUEST
+         )
+      if reset.attempts >= 5:
+         return Response(
+            {"detail" : "Too many attemps.Please request a new OTP."},
+            status = status.HTTP_400_BAD_REQUEST
+         )
+      if not check_password(otp , reset.otp):
+         reset.attempts += 1
+         reset.save(update_fields=["attempts"])
+
+         return Response(
+            {"detail" : "Invalid or expired OTP."},
+            status = status.HTTP_400_BAD_REQUEST
+         )
+      reset_token = signing.dumps({
+    "user_id": user.id,
+    "reset_id": reset.id
+    })
+      return Response(
+    {
+        "detail": "OTP verified successfully.",
+        "reset_token": reset_token
+    },
+    status=status.HTTP_200_OK
+)
+      
