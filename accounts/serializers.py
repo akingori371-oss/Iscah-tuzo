@@ -58,15 +58,15 @@ class LoginSerializer(serializers.Serializer):
         return attrs
 
 class PassResetSerializer(serializers.Serializer):
-    email = serializers.EmailField(),
+    email = serializers.EmailField()
 
 class VerifyOTPSerializer(serializers.Serializer):
     email = serializers.EmailField()
-    otp = serializers.CharField(max_length=6,min_length=6),
+    otp = serializers.CharField(max_length=6,min_length=6)
 
 class SetNewPassSerializer(serializers.Serializer):
-    password = serializers.CharField(write_only=True),
-    confirm_password = serializers.CharField(write_only=True),
+    password = serializers.CharField(write_only=True)
+    confirm_password = serializers.CharField(write_only=True)
 
     def validate(self, data):
         if data["password"] != data["confirm_password"]:

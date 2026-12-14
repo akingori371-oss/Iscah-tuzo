@@ -20,7 +20,7 @@ from .models import PassReset
 from .serializers import (
     PassResetSerializer,
     VerifyOTPSerializer,
-    SetNewPasswordSerializer
+    SetNewPassSerializer
 )
 
 
