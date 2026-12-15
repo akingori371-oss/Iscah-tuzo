@@ -383,10 +383,35 @@ class PassResetTests(APITestCase):
         {"email": "reset@example.com"}
     )
 
-       otp = mail.outbox[0].body.split()[-1].split(".")[0]
+      otp = mail.outbox[0].body.split()[-1].split(".")[0]
 
       self.assertEqual(len(otp), 6)
       self.assertTrue(otp.isdigit())
+
+      def test_previous_otp_invalidated(self):
+       self.client.post(
+        reverse("password_reset"),
+        {"email": "reset@example.com"}
+    )
+
+      first_reset = PassReset.objects.get(user=self.user)
+
+      self.client.post(
+        reverse("password_reset"),
+        {"email": "reset@example.com"}
+    )
+
+      first_reset.refresh_from_db()
+
+      self.assertTrue(first_reset.is_used)
+
+      self.assertEqual(
+        PassReset.objects.filter(
+            user=self.user,
+            is_used=False
+        ).count(),
+        1
+    )
 
 
       
