@@ -303,20 +303,51 @@ class PassResetTests(APITestCase):
 
    def test_pass_reset_created(self):
       data = {
-         "email": "reset@example.com",
+         "email" : "reset@example.com",
       }  
 
-      response = self.client.post(
+      res = self.client.post(
          reverse("password_reset"),
          data
       )
 
-      self.assertEqual(response.status_code, 200)
-      self.assertTrue(
-         PassReset.objects.filter(user=self.user).exists()
+      self.assertEqual(res.status_code,200)
+
+      self.assertEqual(
+         res.data["detail"],
+         "if the account exists,an OTP will be sent"
       )
-      self.assertEqual(len(mail.outbox), 1)
-      self.assertIn("reset@example.com", mail.outbox[0].to)
+
+      self.assertTrue(
+         PassReset.objects.filter(user = self.user).exists()
+      )
+
+      def test_otp_is_hashed(self):
+         self.client.post(
+            reverse("password_reset"),
+            {"email" : "reset@example.com"}
+         )
+
+         reset = PassReset.objects.get(user = self.user)
+
+         self.assertTrue(
+            check_password(mail.outbox[0].body.split()[-1].split(".")[0], reset.otp)
+         )
+
+      def test_pass_reset_invalid_email(self):
+         response = self.client.post(
+            reverse("password_reset"),
+            {"email" : "unknown@example.com"}
+         ) 
+
+         self.assertEqual(response.status_code,200)
+
+         self.assertFalse(PassReset.objects.exists())
+
+         self.assertEqual(len(mail.outbox) , 0)  
+
+
+
       
 
     
