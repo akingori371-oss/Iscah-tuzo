@@ -346,6 +346,21 @@ class PassResetTests(APITestCase):
 
          self.assertEqual(len(mail.outbox) , 0)  
 
+      def test_pass_reset_email_sent(self):
+         response = self.client.post(
+            reverse("password_reset"),
+            {"email" : "reset@example.com"}
+         )   
+
+         self.assertEqual(response.status_code,200)
+
+         self.assertEqual(len(mail.outbox), 1)
+
+         self.assertEqual(
+            mail.outbox[0].to,
+            ["reset@example.com"]
+         )
+
 
 
       
