@@ -4,6 +4,10 @@ from django.urls import reverse
 from .models import User
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth import get_user_model
+from .models import PassReset
+from django.core import mail
+from django.contrib.auth.hashers import check_password
+import re
 
 
 class RegistrationClass(APITestCase):
@@ -277,6 +281,28 @@ class LogoutTests(APITestCase):
     self.assertEqual(response.status_code, 400) 
 
 
+class PassResetTests(APITestCase):
+   def setUp(self):
+      self.user = User.objects.create_user(
+         username="resetuser",
+         email="resetuser@example.com",
+         password="StrongPass123",
+      )
+
+   def test_successful_pass_reset(self):
+      data ={
+         "email" : "reset@example.com"
+      }   
+
+      response = self.client.post(
+         reverse("password_reset"),
+         data
+      )
+
+      self.assertEqual(response.status_code,200)
+
+      
+      
 
     
        
