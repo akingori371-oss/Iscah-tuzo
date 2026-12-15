@@ -285,7 +285,7 @@ class PassResetTests(APITestCase):
    def setUp(self):
       self.user = User.objects.create_user(
          username="resetuser",
-         email="resetuser@example.com",
+         email="reset@example.com",
          password="StrongPass123",
       )
 
@@ -301,7 +301,22 @@ class PassResetTests(APITestCase):
 
       self.assertEqual(response.status_code,200)
 
-      
+   def test_pass_reset_created(self):
+      data = {
+         "email": "reset@example.com",
+      }  
+
+      response = self.client.post(
+         reverse("password_reset"),
+         data
+      )
+
+      self.assertEqual(response.status_code, 200)
+      self.assertTrue(
+         PassReset.objects.filter(user=self.user).exists()
+      )
+      self.assertEqual(len(mail.outbox), 1)
+      self.assertIn("reset@example.com", mail.outbox[0].to)
       
 
     
