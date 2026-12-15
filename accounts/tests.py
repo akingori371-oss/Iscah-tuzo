@@ -377,6 +377,17 @@ class PassResetTests(APITestCase):
     )   
 
 
+      def test_otp_is_six_digits(self):
+       self.client.post(
+        reverse("password_reset"),
+        {"email": "reset@example.com"}
+    )
+
+       otp = mail.outbox[0].body.split()[-1].split(".")[0]
+
+      self.assertEqual(len(otp), 6)
+      self.assertTrue(otp.isdigit())
+
 
       
 
