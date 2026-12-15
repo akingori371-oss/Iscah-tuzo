@@ -361,6 +361,21 @@ class PassResetTests(APITestCase):
             ["reset@example.com"]
          )
 
+      def test_otp_is_hashed(self):
+       self.client.post(
+        reverse("password_reset"),
+        {"email": "reset@example.com"}
+    )
+
+       reset = PassReset.objects.get(user=self.user)
+
+       self.assertTrue(
+        check_password(
+            mail.outbox[0].body.split()[-1].split(".")[0],
+            reset.otp
+        )
+    )   
+
 
 
       
