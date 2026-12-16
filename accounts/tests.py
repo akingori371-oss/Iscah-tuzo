@@ -468,6 +468,20 @@ class VerifyOtpTeests(APITestCase):
       self.assertEqual(res.status_code,400)
       self.reset.refresh_from_db()
       self.assertTrue(self.reset.is_used)
+
+   def test_used_otp(self):
+      self.reset.is_used = True
+      self.reset.save(update_fields=["is_used"])
+      
+      res = self.client.post(
+         reverse("verify_otp"),
+         {
+            "email" : "test@example.com",
+            "otp" : self.otp
+         })
+      self.assertEqual(res.status_code,400)
+      self.assertTrue(self.reset.is_used)
+
       
      
    
