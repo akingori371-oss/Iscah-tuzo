@@ -482,6 +482,17 @@ class VerifyOtpTeests(APITestCase):
       self.assertEqual(res.status_code,400)
       self.assertTrue(self.reset.is_used)
 
+   def test_non_existant_user(self):
+      res = self.client.post(
+         reverse("verify_otp"),
+         {
+            "email" : "unknown@example.com",
+            "otp" : self.otp
+         })
+
+      self.assertEqual(res.status_code,400)  
+
+
       
      
    
