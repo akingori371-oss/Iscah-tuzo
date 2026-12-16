@@ -442,6 +442,24 @@ class VerifyOtpTeests(APITestCase):
       self.assertEqual(response.status_code,200)
       self.assertTrue(response.data["reset_token"])
 
+   def test_incorrect_otp(self):
+      response = self.client.post(
+         reverse("verify_otp"),
+         {
+            "email" : "test@example.com",
+            "otp" : "678901"
+         })
+
+      self.assertEqual(response.status_code,400)
+      self.reset.refresh_from_db()
+      self.assertEqual(self.reset.attempts, 1)
+
+
+      
+
+
+      
+
 
       
 
