@@ -8,6 +8,7 @@ from .models import PassReset
 from django.core import mail
 from django.contrib.auth.hashers import check_password
 import re
+from django.contrib.auth.hashers import make_password
 
 
 class RegistrationClass(APITestCase):
@@ -412,6 +413,24 @@ class PassResetTests(APITestCase):
         ).count(),
         1
     )
+
+
+class VerifyOtpTeests(APITestCase):
+   def setUp(self):
+    self.user = User.objects.create_user(
+       username="testuser",
+       email="test@example.com",
+       password="StrongPass123",
+    )    
+
+    self.otp = "123456"
+
+    self.reset = PassReset.objects.create(
+      user = self.user,
+      otp=make_password(self.otp)
+    )
+
+    
 
 
       
