@@ -502,7 +502,15 @@ class VerifyOtpTeests(APITestCase):
 
     self.assertEqual(res.status_code, 400)
 
-      
+   def test_missing_otp(self):
+    res = self.client.post(
+        reverse("verify_otp"),
+        {
+            "otp": self.otp
+        }
+    )
+
+    self.assertEqual(res.status_code, 400)   
 
 
       
