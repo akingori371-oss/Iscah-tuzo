@@ -430,7 +430,17 @@ class VerifyOtpTeests(APITestCase):
       otp=make_password(self.otp)
     )
 
-    
+   def test_verify_otp_success(self):
+      response = self.client.post(
+         reverse("verify_otp"),
+         {
+            "email" : "test@example.com",
+            "otp" : self.otp
+         }
+         )
+
+      self.assertEqual(response.status_code,200)
+      self.assertTrue(response.data["reset_token"])
 
 
       
