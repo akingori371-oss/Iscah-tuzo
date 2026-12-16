@@ -39,7 +39,9 @@ ALLOWED_HOSTS = [
 ]
 
 SECURE_SSL_REDIRECT = os.getenv(
-    "SECURE_SSL_REDIRECT", "False" if DEBUG else "True"
+    # Keep local development and Django's test client on HTTP unless HTTPS is
+    # explicitly enabled by the deployment environment.
+    "SECURE_SSL_REDIRECT", "False"
 ).lower() == "true"
 SECURE_HSTS_SECONDS = int(
     os.getenv("SECURE_HSTS_SECONDS", "0" if DEBUG else "31536000")

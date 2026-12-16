@@ -92,7 +92,7 @@ class RequestPasswordResetView(APIView):
       )
       send_mail(
          "Password Reset OTP",
-         f"Your Password reset code is {otp}.It expires in 10 minutes",
+         f"Your password reset code is {otp}. It expires in 10 minutes.",
          None,
          [user.email],
       )

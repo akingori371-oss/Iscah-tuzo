@@ -325,96 +325,53 @@ class PassResetTests(APITestCase):
          PassReset.objects.filter(user = self.user).exists()
       )
 
-      def test_otp_is_hashed(self):
-         self.client.post(
-            reverse("password_reset"),
-            {"email" : "reset@example.com"}
-         )
+   def _request_reset_and_get_otp(self):
+      response = self.client.post(
+         reverse("password_reset"),
+         {"email": "reset@example.com"}
+      )
+      self.assertEqual(response.status_code, 200)
+      match = re.search(r"\b(\d{6})\b", mail.outbox[-1].body)
+      self.assertIsNotNone(match, "Reset email should contain a six-digit OTP")
+      return match.group(1)
 
-         reset = PassReset.objects.get(user = self.user)
+   def test_otp_is_hashed(self):
+      otp = self._request_reset_and_get_otp()
+      reset = PassReset.objects.get(user=self.user)
+      self.assertTrue(check_password(otp, reset.otp))
 
-         self.assertTrue(
-            check_password(mail.outbox[0].body.split()[-1].split(".")[0], reset.otp)
-         )
+   def test_pass_reset_invalid_email(self):
+      response = self.client.post(
+         reverse("password_reset"),
+         {"email": "unknown@example.com"}
+      )
+      self.assertEqual(response.status_code, 200)
+      self.assertFalse(PassReset.objects.exists())
+      self.assertEqual(len(mail.outbox), 0)
 
-      def test_pass_reset_invalid_email(self):
-         response = self.client.post(
-            reverse("password_reset"),
-            {"email" : "unknown@example.com"}
-         ) 
+   def test_pass_reset_email_sent(self):
+      response = self.client.post(
+         reverse("password_reset"),
+         {"email": "reset@example.com"}
+      )
+      self.assertEqual(response.status_code, 200)
+      self.assertEqual(len(mail.outbox), 1)
+      self.assertEqual(mail.outbox[0].to, ["reset@example.com"])
 
-         self.assertEqual(response.status_code,200)
-
-         self.assertFalse(PassReset.objects.exists())
-
-         self.assertEqual(len(mail.outbox) , 0)  
-
-      def test_pass_reset_email_sent(self):
-         response = self.client.post(
-            reverse("password_reset"),
-            {"email" : "reset@example.com"}
-         )   
-
-         self.assertEqual(response.status_code,200)
-
-         self.assertEqual(len(mail.outbox), 1)
-
-         self.assertEqual(
-            mail.outbox[0].to,
-            ["reset@example.com"]
-         )
-
-      def test_otp_is_hashed(self):
-       self.client.post(
-        reverse("password_reset"),
-        {"email": "reset@example.com"}
-    )
-
-       reset = PassReset.objects.get(user=self.user)
-
-       self.assertTrue(
-        check_password(
-            mail.outbox[0].body.split()[-1].split(".")[0],
-            reset.otp
-        )
-    )   
-
-
-      def test_otp_is_six_digits(self):
-       self.client.post(
-        reverse("password_reset"),
-        {"email": "reset@example.com"}
-    )
-
-      otp = mail.outbox[0].body.split()[-1].split(".")[0]
-
+   def test_otp_is_six_digits(self):
+      otp = self._request_reset_and_get_otp()
       self.assertEqual(len(otp), 6)
       self.assertTrue(otp.isdigit())
 
-      def test_previous_otp_invalidated(self):
-       self.client.post(
-        reverse("password_reset"),
-        {"email": "reset@example.com"}
-    )
-
+   def test_previous_otp_invalidated(self):
+      self._request_reset_and_get_otp()
       first_reset = PassReset.objects.get(user=self.user)
-
-      self.client.post(
-        reverse("password_reset"),
-        {"email": "reset@example.com"}
-    )
-
+      self._request_reset_and_get_otp()
       first_reset.refresh_from_db()
-
       self.assertTrue(first_reset.is_used)
-
       self.assertEqual(
-        PassReset.objects.filter(
-            user=self.user,
-            is_used=False
-        ).count(),
-        1
-    )
+         PassReset.objects.filter(user=self.user, is_used=False).count(), 1
+      )
 
 
 class VerifyOtpTeests(APITestCase):
@@ -464,7 +421,7 @@ class VerifyOtpTeests(APITestCase):
          {
             "email" : "test@example.com",
             "otp" : self.otp
-         }),
+         })
       self.assertEqual(res.status_code,400)
       self.reset.refresh_from_db()
       self.assertTrue(self.reset.is_used)
@@ -492,7 +449,7 @@ class VerifyOtpTeests(APITestCase):
 
       self.assertEqual(res.status_code,400)  
 
-   def test_missing_otp(self):
+   def test_missing_email(self):
     res = self.client.post(
         reverse("verify_otp"),
         {
