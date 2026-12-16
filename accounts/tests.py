@@ -9,6 +9,8 @@ from django.core import mail
 from django.contrib.auth.hashers import check_password
 import re
 from django.contrib.auth.hashers import make_password
+from django.utils import timezone
+from datetime import timedelta
 
 
 class RegistrationClass(APITestCase):
@@ -453,6 +455,22 @@ class VerifyOtpTeests(APITestCase):
       self.assertEqual(response.status_code,400)
       self.reset.refresh_from_db()
       self.assertEqual(self.reset.attempts, 1)
+
+   def test_expired_otp(self):
+      self.reset.created_at = timezone.now() - timedelta(minutes=11)
+      self.reset.save(update_fields=["created_at"])
+      res = self.client.post(
+         reverse("verify_otp"),
+         {
+            "email" : "test@example.com",
+            "otp" : self.otp
+         }),
+      self.assertEqual(res.status_code,400)
+      self.reset.refresh_from_db()
+      self.assertTrue(self.reset.is_used)
+      
+     
+   
 
 
       
