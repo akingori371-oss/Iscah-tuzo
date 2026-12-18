@@ -11,6 +11,9 @@ import re
 from django.contrib.auth.hashers import make_password
 from django.utils import timezone
 from datetime import timedelta
+from django.core import signing
+from django.contrib.auth import get_user_model
+from .models import PassReset
 
 
 class RegistrationClass(APITestCase):
@@ -467,25 +470,23 @@ class VerifyOtpTeests(APITestCase):
         }
     )
 
-    self.assertEqual(res.status_code, 400)   
+    self.assertEqual(res.status_code, 400) 
 
 
-      
-     
-   
+class SetNewPassView(APITestCase)
+      def setUp(self):
+    self.user = User.objects.create_user(
+        username="testuser",
+        email="test@example.com",
+        password="forgotPass"
+    )
 
+    self.reset = PassReset.objects.create(
+        user=self.user,
+        otp=make_password("123456")
+    )
 
-      
-
-
-      
-
-
-      
-
-    
-       
-
-
-
-
+    self.reset_token = signing.dumps({
+        "user_id": self.user.id,
+        "reset_id": self.reset.id
+    })    
