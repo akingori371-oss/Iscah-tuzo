@@ -570,7 +570,7 @@ def test_expired_reset_token(self , mock_loads):
                               )
                     
                self.assertEqual(res.status_code , 400)   
-
+               
        
           def test_missing_confirm_password(self):
                res = self.client.post(
@@ -582,4 +582,22 @@ def test_expired_reset_token(self , mock_loads):
                                  }
                               )
                     
-               self.assertEqual(res.status_code , 400)         
+               self.assertEqual(res.status_code , 400)  
+
+
+          def test_reused_reset_token(self):
+             self.reset.is_used = True
+             self.reset.save(update_fields = ["is_used"])
+
+             res = self.client.post(
+                  reverse("set_new_passoword"),
+                           {
+                        "reset_token" : self.reset_token,
+                        "password" : "NewPass123",
+                        "confirm_password" : "NewPass123"
+                              
+                     }
+                   )
+                    
+          self.assertEqual(res.status_code , 400) 
+                       
