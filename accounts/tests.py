@@ -14,6 +14,7 @@ from datetime import timedelta
 from django.core import signing
 from django.contrib.auth import get_user_model
 from .models import PassReset
+from unittest.mock import patch
 
 
 class RegistrationClass(APITestCase):
@@ -519,3 +520,17 @@ class SetNewPassView(APITestCase):
            }
 )
         self.assertEqual(res.status_code,400)
+
+@patch("accounts.views.signing.loads")
+def test_expired_reset_token(self , mock_loads):
+       mock_loads.side_effect = signing.SignatureExpired
+       res = self.client.post(
+          reverse("set_new_pass"),
+          {
+             "reset_token" : self.reset_token,
+             "password" : "NewPass123",
+             "confirm_password" : "NewPass123"
+          }
+       )    
+
+       self.assertEqual(res.status_code , 400)
