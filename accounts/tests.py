@@ -508,3 +508,14 @@ class SetNewPassView(APITestCase):
       )
       self.reset.refresh_from_db()
       self.assertTrue(self.reset.is_used)
+
+    def test_invalid_reset_token(self):
+        res = self.client.post(
+           reverse("set_new_password"),
+           {
+              "reset_token" : "Invalid token",
+              "password" : "NewPass124",
+              "confirm_password" : "NewPass124"
+           }
+)
+        self.assertEqual(res.status_code,400)
