@@ -1,4 +1,5 @@
 from django.test import TestCase
+from django.test import override_settings
 from rest_framework.test import APITestCase
 from django.urls import reverse
 from .models import User
@@ -288,6 +289,7 @@ class LogoutTests(APITestCase):
     self.assertEqual(response.status_code, 400) 
 
 
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
 class PassResetTests(APITestCase):
    def setUp(self):
       self.user = User.objects.create_user(
@@ -495,7 +497,7 @@ class SetNewPassView(APITestCase):
 
     def test_successful_password_reset(self):
       response = self.client.post(
-    reverse("set_new_pass"),
+    reverse("set_new_password"),
     {
         "reset_token": self.reset_token,
         "password": "NewStrongPass123!",
@@ -504,9 +506,7 @@ class SetNewPassView(APITestCase):
 )
       self.assertEqual(response.status_code,200)
       self.user.refresh_from_db()
-      self.assertTrue(
-         self.user.check_password("NewPass123")
-      )
+      self.assertTrue(self.user.check_password("NewStrongPass123!"))
       self.reset.refresh_from_db()
       self.assertTrue(self.reset.is_used)
 
@@ -521,83 +521,71 @@ class SetNewPassView(APITestCase):
 )
         self.assertEqual(res.status_code,400)
 
-@patch("accounts.views.signing.loads")
-def test_expired_reset_token(self , mock_loads):
-       mock_loads.side_effect = signing.SignatureExpired
-       res = self.client.post(
-          reverse("set_new_pass"),
-          {
-             "reset_token" : self.reset_token,
-             "password" : "NewPass123",
-             "confirm_password" : "NewPass123"
-          }
-       )    
+    @patch("accounts.views.signing.loads")
+    def test_expired_reset_token(self, mock_loads):
+        mock_loads.side_effect = signing.SignatureExpired
+        response = self.client.post(
+            reverse("set_new_password"),
+            {
+                "reset_token": self.reset_token,
+                "password": "NewStrongPass123!",
+                "confirm_password": "NewStrongPass123!",
+            },
+        )
+        self.assertEqual(response.status_code, 400)
 
-       self.assertEqual(res.status_code , 400)
+    def test_weak_password(self):
+        response = self.client.post(
+            reverse("set_new_password"),
+            {
+                "reset_token": self.reset_token,
+                "password": "123",
+                "confirm_password": "123",
+            },
+        )
+        self.assertEqual(response.status_code, 400)
 
-       def test_weak_password(self):
-          res = self.client.post(
-             reverse("set_new_passoword"),
-             {
-                "reset_token" : self.reset_token,
-                "password" : "123",
-                "confirm_password" : "123"
-             }
-          )
+    def test_password_mismatch(self):
+        response = self.client.post(
+            reverse("set_new_password"),
+            {
+                "reset_token": self.reset_token,
+                "password": "NewStrongPass123!",
+                "confirm_password": "OtherStrongPass123!",
+            },
+        )
+        self.assertEqual(response.status_code, 400)
 
-          self.assertEqual(res.status_code , 400)
+    def test_missing_password(self):
+        response = self.client.post(
+            reverse("set_new_password"),
+            {
+                "reset_token": self.reset_token,
+                "confirm_password": "NewStrongPass123!",
+            },
+        )
+        self.assertEqual(response.status_code, 400)
 
-          def test_pass_missmatch(self):
-                    res = self.client.post(
-                       reverse("set_new_passoword"),
-                       {
-                          "reset_token" : self.reset_token,
-                          "password" : "NewPass123",
-                          "confirm_password" : "NewPass456"
-                       }
-                    )
-          
-                    self.assertEqual(res.status_code , 400)
+    def test_missing_confirm_password(self):
+        response = self.client.post(
+            reverse("set_new_password"),
+            {
+                "reset_token": self.reset_token,
+                "password": "NewStrongPass123!",
+            },
+        )
+        self.assertEqual(response.status_code, 400)
 
-          def test_missing_password(self):
-               res = self.client.post(
-                  reverse("set_new_passoword"),
-                           {
-                              "reset_token" : self.reset_token,
-                             
-                              "confirm_password" : "NewPass456"
-                                 }
-                              )
-                    
-               self.assertEqual(res.status_code , 400)   
-               
-       
-          def test_missing_confirm_password(self):
-               res = self.client.post(
-                  reverse("set_new_passoword"),
-                           {
-                              "reset_token" : self.reset_token,
-                             
-                              "password" : "NewPass456"
-                                 }
-                              )
-                    
-               self.assertEqual(res.status_code , 400)  
-
-
-          def test_reused_reset_token(self):
-             self.reset.is_used = True
-             self.reset.save(update_fields = ["is_used"])
-
-             res = self.client.post(
-                  reverse("set_new_passoword"),
-                           {
-                        "reset_token" : self.reset_token,
-                        "password" : "NewPass123",
-                        "confirm_password" : "NewPass123"
-                              
-                     }
-                   )
-                    
-          self.assertEqual(res.status_code , 400) 
+    def test_reused_reset_token(self):
+        self.reset.is_used = True
+        self.reset.save(update_fields=["is_used"])
+        response = self.client.post(
+            reverse("set_new_password"),
+            {
+                "reset_token": self.reset_token,
+                "password": "NewStrongPass123!",
+                "confirm_password": "NewStrongPass123!",
+            },
+        )
+        self.assertEqual(response.status_code, 400)
                        
