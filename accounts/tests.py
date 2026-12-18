@@ -473,20 +473,38 @@ class VerifyOtpTeests(APITestCase):
     self.assertEqual(res.status_code, 400) 
 
 
-class SetNewPassView(APITestCase)
-      def setUp(self):
-    self.user = User.objects.create_user(
-        username="testuser",
-        email="test@example.com",
-        password="forgotPass"
-    )
+class SetNewPassView(APITestCase):
 
-    self.reset = PassReset.objects.create(
-        user=self.user,
-        otp=make_password("123456")
-    )
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="testuser",
+            email="test@example.com",
+            password="forgotPass"
+        )
 
-    self.reset_token = signing.dumps({
-        "user_id": self.user.id,
-        "reset_id": self.reset.id
-    })    
+        self.reset = PassReset.objects.create(
+            user=self.user,
+            otp=make_password("123456")
+        )
+
+        self.reset_token = signing.dumps({
+            "user_id": self.user.id,
+            "reset_id": self.reset.id
+        })
+
+    def test_successful_password_reset(self):
+      response = self.client.post(
+    reverse("set_new_pass"),
+    {
+        "reset_token": self.reset_token,
+        "password": "NewStrongPass123!",
+        "confirm_password": "NewStrongPass123!"
+    }
+)
+      self.assertEqual(response.status_code,200)
+      self.user.refresh_from_db()
+      self.assertTrue(
+         self.user.check_password("NewPass123")
+      )
+      self.reset.refresh_from_db()
+      self.assertTrue(self.reset.is_used)
