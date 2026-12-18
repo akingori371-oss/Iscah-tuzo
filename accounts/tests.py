@@ -558,3 +558,28 @@ def test_expired_reset_token(self , mock_loads):
                     )
           
                     self.assertEqual(res.status_code , 400)
+
+          def test_missing_password(self):
+               res = self.client.post(
+                  reverse("set_new_passoword"),
+                           {
+                              "reset_token" : self.reset_token,
+                             
+                              "confirm_password" : "NewPass456"
+                                 }
+                              )
+                    
+               self.assertEqual(res.status_code , 400)   
+
+       
+          def test_missing_confirm_password(self):
+               res = self.client.post(
+                  reverse("set_new_passoword"),
+                           {
+                              "reset_token" : self.reset_token,
+                             
+                              "password" : "NewPass456"
+                                 }
+                              )
+                    
+               self.assertEqual(res.status_code , 400)         
