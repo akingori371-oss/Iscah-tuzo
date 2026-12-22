@@ -7,18 +7,16 @@ class User(AbstractUser):
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["username" , "first_name" , "last_name"]
 
+    CHOICES_ROLES = [
+        ("owner", "Owner"),
+        ("manager", "Manager"),
+        ("customer", "Customer"),
+    ]
+
+    role = models.CharField(max_length=10, choices=CHOICES_ROLES, default="customer")
+
     def __str__(self):
         return self.username
-
-
-     choices_roles = [
-
-    ("owner", "Owner"),
-    ("manager", "Manager"),
-    ("customer", "Customer"),
-   ]
-   
-    role = models.CharField(max_length=10, choices=choices_roles, default="customer")       
 
 class PassReset(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE , related_name="pass_reset_otps")
