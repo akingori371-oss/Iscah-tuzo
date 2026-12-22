@@ -258,4 +258,19 @@ class ManagerAppointmentView(APIView):
          status=status.HTTP_200_OK
       )
       
-   
+class ManagerDemotionView(APIView):
+   permission_classes = [IsOwner]
+
+   def post(self,request):
+      serializer = ManagerDemotionSerializer(data=request.data)
+      serializer.is_valid(raise_exception=True)
+
+      user_id = serializer.validated_data["user_id"]
+
+      user = User.objects.get(id=user_id)
+      user.role = "customer"
+      user.save(update_fields=["role"])
+      return Response(
+         {"detail" : "Manager demoted successfully"},
+         status = status.HTTP_200_OK
+      )
