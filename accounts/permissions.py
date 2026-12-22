@@ -6,9 +6,13 @@ class IsOwner(BasePermission):
         return request.user.is_authenticated and request.user.role == "owner"
 
 class IsManager(BasePermission):
-    def has_permission(self , request):
-        return request.user.is_authenticated and request.user.role == "Manager"
+    def has_permission(self , request , view):
+        return request.user.is_authenticated and request.user.role == "manager"
 
 class IsCustomer(BasePermission):
-    def has_permission(self, request):
-        return request.user._is_authenticated and request.user.role == "Customer"
+    def has_permission(self, request, view):
+        return request.user.is_authenticated and request.user.role == "customer"
+
+class IsManagerorOwner(BasePermission):
+    def has_permission(self, request, view):
+        return request.user.is_authenticated and request.user.role in ["manager", "owner"]

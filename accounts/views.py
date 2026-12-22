@@ -23,6 +23,8 @@ from .serializers import (
 )
 from django.core import signing
 
+User = get_user_model()
+
 
 class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
@@ -237,3 +239,23 @@ class SetNewPassView(APIView):
     {"detail": "Password reset successfully."},
     status=status.HTTP_200_OK
 )
+
+
+class ManagerAppointmentView(APIView):
+   permission_classes = [IsOwner]
+
+   def post(self, request):
+      serializer = ManagerAppointmentSerializer(data=request.data)
+      serializer.is_valid(raise_exception=True)
+
+      user_id = serializer.validated_data["user_id"]
+
+      user = User.objects.get(id=user_id)
+      user.role = "manager"
+      user.save(update_fields=["role"])
+      return Response(
+         {"detail" : "Manager assigned successfully."},
+         status=status.HTTP_200_OK
+      )
+      
+   
