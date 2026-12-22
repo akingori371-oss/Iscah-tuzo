@@ -88,5 +88,16 @@ class ManagerAppointmentSerializer(serializers.Serializer):
             raise serializers.ValidationError("User is not a customer.Only customers can be assigned as Managers.")
         return value
 
+class ManagerDemotionSerializer(serializers.Serializer):
+    user_id = serializers.IntegerField()
+    def validate_user_id(self,value):
+        try:
+            user = User.objects.get(id=value)
+        except User.DoesNotExist:
+            raise serializers.ValidationError("User not found.")
 
+    if user.role != "manager":
+        raise serializers.ValidationError("User is not a manager.Only managers can be demoted.")
+    return value
 
+    
