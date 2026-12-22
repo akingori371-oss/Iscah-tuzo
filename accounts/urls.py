@@ -9,6 +9,7 @@ from .views import (
 )
 from rest_framework_simplejwt.views import TokenRefreshView
 from rest_framework_simplejwt.views import TokenBlacklistView
+from .views import ManagerAppointmentView , ManagerDemotionView
 
 urlpatterns = [
     path("register/" , RegisterView.as_view() , name="register"),
@@ -19,4 +20,6 @@ urlpatterns = [
     path("password-reset/", RequestPasswordResetView.as_view(), name="password_reset"),
     path("password-reset/verify/", VerifyOTPView.as_view(), name="verify_otp"),
     path("password-reset/confirm/", SetNewPassView.as_view(), name="set_new_password"),
+    path("manager-appointment/", ManagerAppointmentView.as_view(), name="manager_appointment"),
+    path("manager-demotion/", ManagerDemotionView.as_view(), name="manager_demotion"),
 ]
