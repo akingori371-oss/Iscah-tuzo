@@ -75,3 +75,18 @@ class SetNewPassSerializer(serializers.Serializer):
         validate_password(data["password"])
 
         return data
+
+class ManagerAppointmentSerializer(serializers.Serializer):
+    user_id = serializers.IntegerField()
+
+    def validate_user_id(self, value):
+        try:
+            user = User.objects.get(id=value["user_id"])
+        except User.DoesNotExist:
+            raise serializers.ValidationError("User not found.")
+        if user.role != "customer":
+            raise serializers.ValidationError("User is not a customer.Only customers can be assigned as Managers.")
+        return value
+
+
+
