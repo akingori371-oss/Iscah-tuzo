@@ -10,6 +10,16 @@ class User(AbstractUser):
     def __str__(self):
         return self.username
 
+
+     choices_roles = [
+
+    ("owner", "Owner"),
+    ("manager", "Manager"),
+    ("customer", "Customer"),
+   ]
+   
+    role = models.CharField(max_length=10, choices=choices_roles, default="customer")       
+
 class PassReset(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE , related_name="pass_reset_otps")
 
@@ -20,4 +30,4 @@ class PassReset(models.Model):
 
     def __str__(self):
         return f"Password reset OTP for {self.user.email}"
-
+ 
