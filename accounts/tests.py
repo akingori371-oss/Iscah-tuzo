@@ -646,4 +646,15 @@ class ManagerAppointmentTests(APITestCase):
         )    
 
         self.assertEqual(resp.status_code,404)
+
+    def test_missing_id(self):
+        self.client.force_authenticate(user = self.owner)
+
+        resp = self.client.post(
+            reverse("manager_appointment"),
+            {}
+        )    
+
+        self.assertEqual(resp.status_code,400)    
+
         
