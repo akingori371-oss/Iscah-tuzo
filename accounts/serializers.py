@@ -81,7 +81,7 @@ class ManagerAppointmentSerializer(serializers.Serializer):
 
     def validate_user_id(self, value):
         try:
-            user = User.objects.get(id=value["user_id"])
+            user = User.objects.get(id=value)
         except User.DoesNotExist:
             raise serializers.ValidationError("User not found.")
         if user.role != "customer":
@@ -90,14 +90,14 @@ class ManagerAppointmentSerializer(serializers.Serializer):
 
 class ManagerDemotionSerializer(serializers.Serializer):
     user_id = serializers.IntegerField()
-    def validate_user_id(self,value):
+    def validate_user_id(self, value):
         try:
             user = User.objects.get(id=value)
         except User.DoesNotExist:
             raise serializers.ValidationError("User not found.")
 
-    if user.role != "manager":
-        raise serializers.ValidationError("User is not a manager.Only managers can be demoted.")
-    return value
+        if user.role != "manager":
+            raise serializers.ValidationError("User is not a manager.Only managers can be demoted.")
+        return value
 
     

@@ -269,7 +269,7 @@ class ManagerAppointmentView(APIView):
         )
       else:
          return Response(
-            "detail" : "Only customers can be promoted",
+            {"detail" : "Only customers can be promoted"},
             status = status.HTTP_400_BAD_REQUEST
          )
          
