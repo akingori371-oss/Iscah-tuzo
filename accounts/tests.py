@@ -636,3 +636,14 @@ class ManagerAppointmentTests(APITestCase):
         self.assertEqual(resp.status_code,400)
         self.manager.refresh_from_db()
         self.assertEqual(self.manager.role, "manager")    
+
+    def test_promting_a_non_existing_id(self):
+        self.client.force_authenticate(user = self.owner)
+
+        resp = self.client.post(
+            reverse("manager_appointment"),
+            {"user_id" : 9999}
+        )    
+
+        self.assertEqual(resp.status_code,404)
+        
