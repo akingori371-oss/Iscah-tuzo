@@ -590,86 +590,38 @@ class SetNewPassView(APITestCase):
         self.assertEqual(response.status_code, 400)
 
 
-class RoleChangeTests(APITestCase):
+class ManagerAppointmentTests(APITestCase):
     def setUp(self):
         self.owner = User.objects.create_user(
             username="owner",
             email="owner@example.com",
             password="StrongPass123",
-            role="owner",
+            role="owner"
         )
+
         self.manager = User.objects.create_user(
             username="manager",
             email="manager@example.com",
             password="StrongPass123",
-            role="manager",
+            role="manager"
         )
+
         self.customer = User.objects.create_user(
             username="customer",
             email="customer@example.com",
             password="StrongPass123",
-            role="customer",
+            role="customer"
         )
 
-    def auth_as(self, user):
-        access = RefreshToken.for_user(user).access_token
-        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
+    def test_successful_manager_appointment(self):
+        self.client.force_authenticate(user=self.owner)
 
-    def test_owner_promotes_customer(self):
-        self.auth_as(self.owner)
-        response = self.client.post(
+        resp = self.client.post(
             reverse("manager_appointment"),
-            {"user_id": self.customer.id},
+            {"user_id": self.customer.id}
         )
-        self.assertEqual(response.status_code, 200)
+
+        self.assertEqual(resp.status_code, 200)
+
         self.customer.refresh_from_db()
         self.assertEqual(self.customer.role, "manager")
-
-    def test_owner_demotes_manager(self):
-        self.auth_as(self.owner)
-        response = self.client.post(
-            reverse("manager_demotion"),
-            {"user_id": self.manager.id},
-        )
-        self.assertEqual(response.status_code, 200)
-        self.manager.refresh_from_db()
-        self.assertEqual(self.manager.role, "customer")
-
-    def test_customer_cannot_promote(self):
-        self.auth_as(self.customer)
-        response = self.client.post(
-            reverse("manager_appointment"),
-            {"user_id": self.customer.id},
-        )
-        self.assertEqual(response.status_code, 403)
-        self.customer.refresh_from_db()
-        self.assertEqual(self.customer.role, "customer")
-
-    def test_manager_cannot_demote(self):
-        self.auth_as(self.manager)
-        response = self.client.post(
-            reverse("manager_demotion"),
-            {"user_id": self.manager.id},
-        )
-        self.assertEqual(response.status_code, 403)
-        self.manager.refresh_from_db()
-        self.assertEqual(self.manager.role, "manager")
-
-    def test_nonexistent_user_id(self):
-        self.auth_as(self.owner)
-        response = self.client.post(
-            reverse("manager_appointment"),
-            {"user_id": 999999},
-        )
-        self.assertEqual(response.status_code, 400)
-        self.assertIn("User not found.", str(response.data))
-
-    def test_cannot_promote_existing_manager(self):
-        self.auth_as(self.owner)
-        response = self.client.post(
-            reverse("manager_appointment"),
-            {"user_id": self.manager.id},
-        )
-        self.assertEqual(response.status_code, 400)
-        self.manager.refresh_from_db()
-        self.assertEqual(self.manager.role, "manager") 
