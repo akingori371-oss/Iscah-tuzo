@@ -625,3 +625,14 @@ class ManagerAppointmentTests(APITestCase):
 
         self.customer.refresh_from_db()
         self.assertEqual(self.customer.role, "manager")
+
+    def test_cannot_promote_existing_manager(self):
+        self.client.force_authenticate(user= self.owner)
+
+        resp = self.client.post(
+            reverse("manager_appointment"),
+            {"user_id" : self.manager.id}
+        )
+        self.assertEqual(resp.status_code,400)
+        self.manager.refresh_from_db()
+        self.assertEqual(self.manager.role, "manager")    
