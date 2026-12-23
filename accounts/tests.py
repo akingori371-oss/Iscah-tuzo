@@ -657,4 +657,11 @@ class ManagerAppointmentTests(APITestCase):
 
         self.assertEqual(resp.status_code,400)    
 
-        
+    def test_a_non_owner_promtion(self):
+        self.client.force_authenticate(user = self.manager)
+
+        resp = self.client.post(
+            reverse('manager_appointment'),
+            {"user_id" : self.customer.id}
+        )
+        self.assertEqual(resp.status_code,403)
