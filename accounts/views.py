@@ -22,6 +22,8 @@ from .serializers import (
     SetNewPassSerializer
 )
 from django.core import signing
+from .permissions import IsOwner
+from .serializers import ManagerAppointmentSerializer, ManagerDemotionSerializer
 
 User = get_user_model()
 
@@ -247,16 +249,30 @@ class ManagerAppointmentView(APIView):
    def post(self, request):
       serializer = ManagerAppointmentSerializer(data=request.data)
       serializer.is_valid(raise_exception=True)
-
+      
       user_id = serializer.validated_data["user_id"]
 
-      user = User.objects.get(id=user_id)
-      user.role = "manager"
-      user.save(update_fields=["role"])
-      return Response(
+      try:
+         user = User.objects.get(id=user_id)
+
+      except User.DoesNotExist:
+          return Response(
+         {"detail" : "User does not exist"},
+         status = status.HTTP_404_NOT_FOUND)
+
+      if user.role == "customer": 
+        user.role = "manager"
+        user.save(update_fields=["role"])
+        return Response(
          {"detail" : "Manager assigned successfully."},
          status=status.HTTP_200_OK
-      )
+        )
+      else:
+         return Response(
+            "detail" : "Only customers can be promoted",
+            status = status.HTTP_400_BAD_REQUEST
+         )
+         
       
 class ManagerDemotionView(APIView):
    permission_classes = [IsOwner]
@@ -266,11 +282,26 @@ class ManagerDemotionView(APIView):
       serializer.is_valid(raise_exception=True)
 
       user_id = serializer.validated_data["user_id"]
+ 
+      try: 
+         user = User.objects.get(id=user_id)
 
-      user = User.objects.get(id=user_id)
-      user.role = "customer"
-      user.save(update_fields=["role"])
-      return Response(
+      except User.DoesNotExist:
+          return Response(
+         {"detail" : "User not found"},
+         status = status.HTTP_404_NOT_FOUND
+      )
+
+      if user.role == "manager":
+       user.role = "customer"
+       user.save(update_fields=["role"])
+       return Response(
          {"detail" : "Manager demoted successfully"},
          status = status.HTTP_200_OK
-      )
+       )
+      else:
+         return Response(
+            {"detail" : "Only Managers can be demoted"},
+            status = status.HTTP_400_BAD_REQUEST
+         )
+         
